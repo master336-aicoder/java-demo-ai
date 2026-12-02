@@ -1,0 +1,8 @@
+=== 7) 经 Gateway (9000) 访问 ===
+-- GET /api/models --
+{"code":0,"message":"ok","data":[{"provider":"qwen","model":"qwen-plus","baseUrl":"https://maas.qianwenaiapi.com/compatible-mode/v1","streamingSupported":true,"enabled":true},{"provider":"deepseek","model":"deepseek-chat","baseUrl":"https://api.deepseek.com/v1","streamingSupported":true,"enabled":false},{"provider":"zhipu","model":"glm-4.6","baseUrl":"https://open.bigmodel.cn/api/paas/v4","streamingSupported":true,"enabled":false},{"provider":"moonshot","model":"moonshot-v1-8k","baseUrl":"https://api.moonshot.cn/v1","streamingSupported":true,"enabled":false},{"provider":"openai","model":"gpt-4o-mini","baseUrl":"https://api.openai.com/v1","streamingSupported":true,"enabled":false},{"provider":"ollama","model":"qwen2.5:7b","baseUrl":"http://127.0.0.1:11434/v1","streamingSupported":true,"enabled":false}],"timestamp":1796174884989}
+-- POST /api/chat --
+{"code":0,"message":"ok","data":{"provider":"qwen","model":"qwen-plus","conversationId":"1dbd526e-09fe-4fd7-852f-7ab4e1cb9938","content":"网关","elapsedMs":292,"totalTokens":43},"timestamp":1796174885416}
+-- GET / 静态页面 --
+HTTP=200 bytes=10086
+<title>AI Chat · Spring AI + Spring Cloud</title>

@@ -1,0 +1,13 @@
+# Activate with: --spring.profiles.active=nacos
+# Requires a running Nacos (local: D:\Programs\nacos2.4.3, port 8848, auth disabled).
+spring:
+  cloud:
+    nacos:
+      # Top-level form is used by newer Spring Cloud Alibaba; the nested form is
+      # kept for compatibility across 2023.x/2025.x property relocation.
+      server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+      discovery:
+        enabled: true
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+        service: ai-chat-service
+        group: DEFAULT_GROUP

@@ -1,0 +1,8 @@
+=== 1) GET /api/models (service 直连) ===
+{"code":0,"message":"ok","data":[{"provider":"qwen","model":"qwen-plus","baseUrl":"https://maas.qianwenaiapi.com/compatible-mode/v1","streamingSupported":true,"enabled":true},{"provider":"deepseek","model":"deepseek-chat","baseUrl":"https://api.deepseek.com/v1","streamingSupported":true,"enabled":false},{"provider":"zhipu","model":"glm-4.6","baseUrl":"https://open.bigmodel.cn/api/paas/v4","streamingSupported":true,"enabled":false},{"provider":"moonshot","model":"moonshot-v1-8k","baseUrl":"https://api.moonshot.cn/v1","streamingSupported":true,"enabled":false},{"provider":"openai","model":"gpt-4o-mini","baseUrl":"https://api.openai.com/v1","streamingSupported":true,"enabled":false},{"provider":"ollama","model":"qwen2.5:7b","baseUrl":"http://127.0.0.1:11434/v1","streamingSupported":true,"enabled":false}],"timestamp":1796174862689}
+=== 2) POST /api/chat 同步真实调用千问 ===
+{"code":0,"message":"ok","data":{"provider":"qwen","model":"qwen-plus","conversationId":"0152618a-f198-42c7-a5be-c44bb0710b5a","content":"Spring AI 是一个由 Spring 官方推出的开源框架，旨在为 Java 开发者提供统一、简洁且生产就绪的 API 和抽象层，以便捷地集成和使用各类大语言模型（LLM）、向量数据库、AI 服务（如 OpenAI、Azure AI、Ollama 等），并支持提示词工程、RAG、流式响应等常见 AI 应用场景。","elapsedMs":3103,"totalTokens":130},"timestamp":1796174866066}
+=== 3) 未知 provider -> 400 ===
+{"code":40001,"message":"Unknown or unavailable model provider: nope; available=[qwen]","data":null,"timestamp":1796174866238} [HTTP=400]
+=== 4) 空消息 -> 400 ===
+{"code":40002,"message":"message: message must not be blank","data":null,"timestamp":1796174866370} [HTTP=400]

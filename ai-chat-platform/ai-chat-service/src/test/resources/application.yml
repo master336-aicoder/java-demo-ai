@@ -1,0 +1,33 @@
+spring:
+  main:
+    web-application-type: servlet
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+      - org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+
+# Offline test provider: constructing a client never performs a network call.
+app:
+  ai:
+    default-provider: qwen
+    request-timeout: 5s
+    max-history-messages: 4
+    conversation-ttl: 2h
+    max-conversations: 10
+    providers:
+      qwen:
+        base-url: http://127.0.0.1:9/v1
+        api-key: test-key-not-a-real-secret
+        model: test-model
+        completions-path: /chat/completions
+        enabled: true
+        streaming: true

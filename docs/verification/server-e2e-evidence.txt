@@ -1,0 +1,20 @@
+gateway READY
+=== A) /api/health ===
+{"code":0,"message":"ok","data":{"status":"UP","defaultProvider":"qwen","availableProviders":["qwen"],"activeConversations":0},"timestamp":1796175403149}
+=== B) /api/models ===
+{"code":0,"message":"ok","data":[{"provider":"qwen","model":"qwen-plus","baseUrl":"https://maas.qianwenaiapi.com/compatible-mode/v1","streamingSupported":true,"enabled":true},{"provider":"deepseek","model":"deepseek-chat","baseUrl":"https://api.deepseek.com/v1","streamingSupported":true,"enabled":false},{"provider":"zhipu","model":"glm-4.6","baseUrl":"https://open.bigmodel.cn/api/paas/v4","streamingSupported":true,"enabled":false},{"provider":"moonshot","model":"moonshot-v1-8k","baseUrl":"https://api.moonshot.cn/v1","streamingSupported":true,"enabled":false},{"provider":"openai","model":"gpt-4o-mini","baseUrl":"https://api.openai.com/v1","streamingSupported":true,"enabled":false},{"provider":"ollama","model":"qwen2.5:7b","baseUrl":"http://127.0.0.1:11434/v1","streamingSupported":true,"enabled":false}],"timestamp":1796175403159}
+=== C) POST /api/chat 真实千问调用 ===
+{"code":0,"message":"ok","data":{"provider":"qwen","model":"qwen-plus","conversationId":"beede41b-d6b0-46ee-b035-ca09cee10f72","content":"麒麟验证","elapsedMs":974,"totalTokens":43},"timestamp":1796175404307}
+=== D) POST /api/chat/stream SSE ===
+data:{"delta":"1","done":false,"provider":null,"model":null,"conversationId":null,"error":null}
+
+data:{"delta":" 2 ","done":false,"provider":null,"model":null,"conversationId":null,"error":null}
+
+data:{"delta":"3","done":false,"provider":null,"model":null,"conversationId":null,"error":null}
+
+data:{"delta":"","done":true,"provider":"qwen","model":"qwen-plus","conversationId":"ff71291f-0dc4-4206-ab8b-7af13728e71b","error":null}
+
+
+=== E) 经网关 POST /api/chat ===
+{"code":0,"message":"ok","data":{"provider":"qwen","model":"qwen-plus","conversationId":"5bfae55d-d1d9-4d09-b60f-850b1f15b314","content":"路由","elapsedMs":279,"totalTokens":41},"timestamp":1796175405671}
+[exit_code=0]

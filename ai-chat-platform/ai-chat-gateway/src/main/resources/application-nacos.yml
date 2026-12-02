@@ -1,0 +1,20 @@
+# Activate with: --spring.profiles.active=nacos
+spring:
+  cloud:
+    nacos:
+      server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+      discovery:
+        enabled: true
+        server-addr: ${NACOS_ADDR:127.0.0.1:8848}
+    gateway:
+      routes:
+        - id: ai-chat-api
+          uri: lb://ai-chat-service
+          predicates:
+            - Path=/api/**
+          order: 0
+        - id: ai-chat-ui
+          uri: lb://ai-chat-service
+          predicates:
+            - Path=/,/index.html,/favicon.ico
+          order: 10

@@ -1,0 +1,12 @@
+data:{"delta":"1","done":false,"provider":null,"model":null,"conversationId":null,"error":null}
+
+data:{"delta":" 2 ","done":false,"provider":null,"model":null,"conversationId":null,"error":null}
+
+data:{"delta":"3 4","done":false,"provider":null,"model":null,"conversationId":null,"error":null}
+
+data:{"delta":" 5","done":false,"provider":null,"model":null,"conversationId":null,"error":null}
+
+data:{"delta":"","done":true,"provider":"qwen","model":"qwen-plus","conversationId":"533cc9f3-7c9e-4607-aef4-a99b5bcd17f8","error":null}
+
+
+[HTTP=200]

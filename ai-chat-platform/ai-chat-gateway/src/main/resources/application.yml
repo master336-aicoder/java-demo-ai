@@ -1,0 +1,40 @@
+server:
+  port: ${GATEWAY_PORT:9000}
+
+spring:
+  application:
+    name: ai-chat-gateway
+  cloud:
+    nacos:
+      discovery:
+        enabled: false      # enabled in the "nacos" profile
+    gateway:
+      # Default profile uses a static URI so the whole system can be verified
+      # without a registry. The "nacos" profile replaces it with lb:// service id.
+      routes:
+        - id: ai-chat-api
+          uri: http://127.0.0.1:8081
+          predicates:
+            - Path=/api/**
+          order: 0
+        # Only the bundled static UI. A Path=/** catch-all would also swallow
+        # /actuator/** and proxy it to the backend, breaking gateway management endpoints.
+        - id: ai-chat-ui
+          uri: http://127.0.0.1:8081
+          predicates:
+            - Path=/,/index.html,/favicon.ico
+          order: 10
+      default-filters:
+        - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOriginPatterns: "*"
+            allowedMethods: GET,POST,DELETE,OPTIONS
+            allowedHeaders: "*"
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway

@@ -1,0 +1,95 @@
+server:
+  port: ${SERVER_PORT:8081}
+  shutdown: graceful
+
+spring:
+  application:
+    name: ai-chat-service
+  main:
+    web-application-type: servlet
+  lifecycle:
+    timeout-per-shutdown-phase: 15s
+  # We build one ChatClient per provider ourselves, so Spring AI's single-model
+  # auto-configuration must not run (it would also create an ambiguous ChatModel bean).
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
+      - org.springframework.ai.model.chat.client.autoconfigure.ChatClientAutoConfiguration
+  cloud:
+    nacos:
+      discovery:
+        enabled: false      # enabled in the "nacos" profile
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+
+app:
+  ai:
+    default-provider: qwen
+    request-timeout: 90s
+    max-history-messages: 20
+    conversation-ttl: 2h
+    max-conversations: 1000
+    providers:
+      # ---- Test provider used for the verified demo (OpenAI-compatible Qwen) ----
+      qwen:
+        base-url: ${QWEN_BASE_URL:https://maas.qianwenaiapi.com/compatible-mode/v1}
+        api-key: ${QWEN_API_KEY:}
+        model: ${QWEN_MODEL:qwen-plus}
+        completions-path: /chat/completions
+        enabled: true
+        streaming: true
+        temperature: 0.7
+        max-tokens: 2048
+
+      # ---- Additional vendors: all OpenAI-compatible, flip enabled or set the
+      #      matching environment variable to activate. No code change needed. ----
+      deepseek:
+        base-url: https://api.deepseek.com/v1
+        api-key: ${DEEPSEEK_API_KEY:}
+        model: deepseek-chat
+        completions-path: /chat/completions
+        enabled: false
+        streaming: true
+        temperature: 0.7
+
+      zhipu:
+        base-url: https://open.bigmodel.cn/api/paas/v4
+        api-key: ${ZHIPU_API_KEY:}
+        model: glm-4.6
+        completions-path: /chat/completions
+        enabled: false
+        streaming: true
+
+      moonshot:
+        base-url: https://api.moonshot.cn/v1
+        api-key: ${MOONSHOT_API_KEY:}
+        model: moonshot-v1-8k
+        completions-path: /chat/completions
+        enabled: false
+        streaming: true
+
+      openai:
+        base-url: https://api.openai.com/v1
+        api-key: ${OPENAI_API_KEY:}
+        model: gpt-4o-mini
+        completions-path: /chat/completions
+        enabled: false
+        streaming: true
+
+      # Local model, no real key needed by Ollama but the field is required by the client.
+      ollama:
+        base-url: http://127.0.0.1:11434/v1
+        api-key: ${OLLAMA_API_KEY:ollama}
+        model: qwen2.5:7b
+        completions-path: /chat/completions
+        enabled: false
+        streaming: true

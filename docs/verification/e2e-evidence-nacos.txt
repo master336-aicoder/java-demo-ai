@@ -1,0 +1,6 @@
+=== 8) Nacos 注册发现模式：Gateway lb://ai-chat-service ===
+-- POST /api/chat via lb:// --
+{"code":0,"message":"ok","data":{"provider":"qwen","model":"qwen-plus","conversationId":"a607e2d4-3165-4966-a7df-83dee9911f28","content":"注册中心","elapsedMs":1349,"totalTokens":43},"timestamp":1796175033001}
+-- GET / via lb:// --
+HTTP=200 bytes=10086
+<title>AI Chat · Spring AI + Spring Cloud</title>

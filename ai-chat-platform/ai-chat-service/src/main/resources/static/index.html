@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Chat · Spring AI + Spring Cloud</title>
+<style>
+  :root {
+    --bg: #f5f7fb; --panel: #ffffff; --border: #e3e8f0;
+    --text: #1b2333; --muted: #6b7689; --accent: #3b6cf6;
+    --user: #3b6cf6; --assistant: #eef2fb; --danger: #d9483b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.6 -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif; }
+  .app { max-width: 940px; margin: 0 auto; height: 100vh; display: flex; flex-direction: column; padding: 18px 16px 12px; }
+  header { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; font-weight: 650; }
+  .badge { font-size: 12px; color: var(--muted); background: var(--panel); border: 1px solid var(--border);
+           padding: 3px 10px; border-radius: 20px; }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 14px 0 10px; }
+  select, input[type=text] { border: 1px solid var(--border); background: var(--panel); color: var(--text);
+           border-radius: 8px; padding: 7px 10px; font-size: 13px; outline: none; }
+  select:focus, input:focus { border-color: var(--accent); }
+  label.chk { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--muted); cursor: pointer; }
+  button { border: 1px solid var(--border); background: var(--panel); color: var(--text); border-radius: 8px;
+           padding: 7px 14px; font-size: 13px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  button:disabled { opacity: .55; cursor: not-allowed; }
+  .chat { flex: 1; overflow-y: auto; background: var(--panel); border: 1px solid var(--border);
+          border-radius: 12px; padding: 18px; }
+  .msg { margin: 0 0 16px; display: flex; }
+  .msg .bubble { max-width: 82%; padding: 10px 14px; border-radius: 12px; white-space: pre-wrap; word-break: break-word; }
+  .msg.user { justify-content: flex-end; }
+  .msg.user .bubble { background: var(--user); color: #fff; border-bottom-right-radius: 3px; }
+  .msg.assistant .bubble { background: var(--assistant); border-bottom-left-radius: 3px; }
+  .msg.system { justify-content: center; }
+  .msg.system .bubble { background: transparent; color: var(--muted); font-size: 12px; padding: 2px; }
+  .meta { font-size: 11px; color: var(--muted); margin-top: 5px; }
+  .composer { display: flex; gap: 8px; margin-top: 10px; align-items: flex-end; }
+  textarea { flex: 1; resize: none; height: 76px; border: 1px solid var(--border); border-radius: 10px;
+             padding: 10px 12px; font: inherit; outline: none; background: var(--panel); color: var(--text); }
+  textarea:focus { border-color: var(--accent); }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .error { color: var(--danger); }
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>AI Chat</h1>
+    <span class="badge">Spring AI 1.1.8 · Spring Cloud 2025.0.3</span>
+    <span class="badge" id="healthBadge">检查服务中…</span>
+  </header>
+
+  <div class="toolbar">
+    <select id="provider" title="模型提供方"></select>
+    <input type="text" id="model" placeholder="模型覆盖（可选）" size="20">
+    <label class="chk"><input type="checkbox" id="stream" checked> 流式输出</label>
+    <button id="newSession">新会话</button>
+    <span class="badge" id="convBadge">会话：新建</span>
+  </div>
+
+  <div class="chat" id="chat">
+    <div class="msg system"><span class="bubble">选择一个模型，开始对话。对话上下文会自动保留最近若干轮。</span></div>
+  </div>
+
+  <div class="composer">
+    <textarea id="input" placeholder="输入消息，Ctrl + Enter 发送"></textarea>
+    <button class="primary" id="send">发送</button>
+  </div>
+  <div class="hint">接口：<code>POST /api/chat</code>（同步）与 <code>POST /api/chat/stream</code>（SSE）；经 Spring Cloud Gateway 暴露。</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let conversationId = null;
+let busy = false;
+
+function addMsg(role, text) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg ' + role;
+  const bubble = document.createElement('div');
+  bubble.className = 'bubble';
+  bubble.textContent = text;
+  wrap.appendChild(bubble);
+  $('chat').appendChild(wrap);
+  $('chat').scrollTop = $('chat').scrollHeight;
+  return bubble;
+}
+function addMeta(text, isError) {
+  const wrap = document.createElement('div');
+  wrap.className = 'msg system';
+  const el = document.createElement('span');
+  el.className = 'bubble' + (isError ? ' error' : '');
+  el.textContent = text;
+  wrap.appendChild(el);
+  $('chat').appendChild(wrap);
+  $('chat').scrollTop = $('chat').scrollHeight;
+}
+function payload(message) {
+  const p = { message, provider: $('provider').value };
+  if (conversationId) p.conversationId = conversationId;
+  const m = $('model').value.trim();
+  if (m) p.model = m;
+  return p;
+}
+function setBusy(v) {
+  busy = v;
+  $('send').disabled = v;
+  $('send').textContent = v ? '生成中…' : '发送';
+}
+
+async function loadModels() {
+  try {
+    const res = await fetch('/api/models');
+    const json = await res.json();
+    const all = json.data || [];
+    const usable = all.filter(x => x.enabled);
+    $('provider').innerHTML = '';
+    if (usable.length === 0) {
+      $('provider').innerHTML = '<option>（无可用模型）</option>';
+      addMeta('没有任何可用模型：请为服务设置 QWEN_API_KEY 等环境变量后重启。', true);
+      return;
+    }
+    usable.forEach(m => {
+      const opt = document.createElement('option');
+      opt.value = m.provider;
+      opt.textContent = m.provider + ' · ' + m.model;
+      $('provider').appendChild(opt);
+    });
+    const disabled = all.filter(x => !x.enabled).map(x => x.provider);
+    if (disabled.length) addMeta('未启用：' + disabled.join(', ') + '（在配置中开启并注入密钥即可接入）');
+  } catch (e) { addMeta('加载模型列表失败：' + e.message, true); }
+}
+
+async function loadHealth() {
+  try {
+    const res = await fetch('/api/health');
+    const d = (await res.json()).data;
+    $('healthBadge').textContent = d.status + ' · 可用模型 ' + d.availableProviders.length;
+  } catch (e) { $('healthBadge').textContent = '服务不可达'; }
+}
+
+async function sendSync(p) {
+  const res = await fetch('/api/chat', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p)
+  });
+  const json = await res.json();
+  if (!res.ok || json.code !== 0) throw new Error(json.message || ('HTTP ' + res.status));
+  return json.data;
+}
+
+async function sendStream(p, bubble) {
+  const res = await fetch('/api/chat/stream', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p)
+  });
+  const ctype = res.headers.get('content-type') || '';
+  if (!res.ok || !ctype.includes('text/event-stream')) {
+    const text = await res.text();
+    let msg = text;
+    try { msg = (JSON.parse(text).message) || text; } catch (_) {}
+    throw new Error(msg);
+  }
+  const reader = res.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = '';
+  let answer = '';
+  let finish = null;
+  while (true) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buffer += decoder.decode(value, { stream: true });
+    const events = buffer.split('\n\n');
+    buffer = events.pop();
+    for (const event of events) {
+      const line = event.split('\n').find(l => l.startsWith('data:'));
+      if (!line) continue;
+      const raw = line.slice(5).trim();
+      if (!raw || raw === '[DONE]') continue;
+      let chunk;
+      try { chunk = JSON.parse(raw); } catch (_) { continue; }
+      if (chunk.delta) { answer += chunk.delta; bubble.textContent = answer; $('chat').scrollTop = $('chat').scrollHeight; }
+      if (chunk.done) finish = chunk;
+    }
+  }
+  if (finish && finish.error) throw new Error(finish.error);
+  return finish || { conversationId: null };
+}
+
+async function send() {
+  if (busy) return;
+  const text = $('input').value.trim();
+  if (!text) return;
+  $('input').value = '';
+  addMsg('user', text);
+  const bubble = addMsg('assistant', '…');
+  setBusy(true);
+  const start = performance.now();
+  const p = payload(text);
+  try {
+    let result, elapsed;
+    if ($('stream').checked) {
+      result = await sendStream(p, bubble);
+      elapsed = Math.round(performance.now() - start);
+      if (!bubble.textContent || bubble.textContent === '…') bubble.textContent = '（无内容）';
+    } else {
+      result = await sendSync(p);
+      elapsed = Math.round(performance.now() - start);
+      bubble.textContent = result.content || '（无内容）';
+    }
+    if (result && result.conversationId) {
+      conversationId = result.conversationId;
+      $('convBadge').textContent = '会话：' + conversationId.slice(0, 8);
+    }
+    addMeta((($('stream').checked) ? '流式' : '同步') + ' · ' + elapsed + 'ms'
+      + (result && result.provider ? ' · ' + result.provider + '/' + result.model : '')
+      + (result && result.totalTokens != null ? ' · tokens ' + result.totalTokens : ''));
+  } catch (e) {
+    bubble.textContent = '请求失败';
+    addMeta('错误：' + e.message, true);
+  } finally {
+    setBusy(false);
+    $('input').focus();
+  }
+}
+
+$('send').addEventListener('click', send);
+$('input').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); }
+});
+$('newSession').addEventListener('click', async () => {
+  if (conversationId) {
+    try { await fetch('/api/conversations/' + conversationId, { method: 'DELETE' }); } catch (_) {}
+  }
+  conversationId = null;
+  $('convBadge').textContent = '会话：新建';
+  $('chat').innerHTML = '<div class="msg system"><span class="bubble">已开启新会话。</span></div>';
+});
+loadModels();
+loadHealth();
+</script>
+</body>
+</html>

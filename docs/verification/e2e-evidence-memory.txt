@@ -1,0 +1,5 @@
+=== 6) 多轮会话记忆 ===
+-- turn 1 --
+{"code":0,"message":"ok","data":{"provider":"qwen","model":"qwen-plus","conversationId":"demo-multi-turn","content":"收到","elapsedMs":347,"totalTokens":51},"timestamp":1796174883636}
+-- turn 2 (同 conversationId) --
+{"code":0,"message":"ok","data":{"provider":"qwen","model":"qwen-plus","conversationId":"demo-multi-turn","content":"Alpha-7","elapsedMs":287,"totalTokens":76},"timestamp":1796174884043}
